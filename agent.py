@@ -1,4 +1,5 @@
 import heapq
+import math
 import random
 from collections import deque
 
@@ -163,6 +164,62 @@ class SearchAgent:
 
         return None
 
+    def manhattan_distance(self, pos, goal):
+        x1, y1 = pos
+        x2, y2 = goal
+        return abs(x1 - x2) + abs(y1 - y2)
+
+    def euclidean_distance(self, pos, goal):
+        x1, y1 = pos
+        x2, y2 = goal
+        return math.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2)
+
+    def astar_search(self, start_pos, goal_pos, walls, grid_size, heuristic_type='manhattan'):
+        width, height = grid_size
+        walls = set(walls)
+
+        if start_pos == goal_pos:
+            return []
+
+        heuristic_map = {
+            'manhattan': self.manhattan_distance,
+            'euclidean': self.euclidean_distance,
+        }
+        heuristic = heuristic_map.get(heuristic_type, self.manhattan_distance)
+
+        frontier = []
+        reached_states = set()
+        start_h = heuristic(start_pos, goal_pos)
+        heapq.heappush(frontier, (start_h, 0, start_pos, []))
+
+        while frontier:
+            f_cost, g_cost, current_pos, path = heapq.heappop(frontier)
+
+            if current_pos in reached_states:
+                continue
+
+            if current_pos == goal_pos:
+                return path
+
+            reached_states.add(current_pos)
+            x, y = current_pos
+
+            for action, (dx, dy) in self.moves.items():
+                nx, ny = x + dx, y + dy
+                if not (0 <= nx < width and 0 <= ny < height):
+                    continue
+
+                next_pos = (nx, ny)
+                if next_pos in walls or next_pos in reached_states:
+                    continue
+
+                new_g = g_cost + 1
+                new_h = heuristic(next_pos, goal_pos)
+                new_f = new_g + new_h
+                heapq.heappush(frontier, (new_f, new_g, next_pos, path + [action]))
+
+        return None
+
     def sense_and_act(self, percept: dict) -> str:
         if self.plan:
             return self.plan.pop(0)
@@ -180,9 +237,14 @@ class SearchAgent:
             'BFS': self.bfs_search,
             'DFS': self.dfs_search,
             'UCS': self.ucs_search,
+            'AStar': self.astar_search,
         }
         search_fn = algo_map.get(self.active_algo, self.bfs_search)
-        self.plan = search_fn(agent_pos, target, walls, grid_size) or []
+
+        if self.active_algo == 'AStar':
+            self.plan = search_fn(agent_pos, target, walls, grid_size, heuristic_type='manhattan') or []
+        else:
+            self.plan = search_fn(agent_pos, target, walls, grid_size) or []
 
         if not self.plan:
             return 'Up'

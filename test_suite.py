@@ -88,6 +88,25 @@ class TestGridWorldPerceptsAndPlanning(unittest.TestCase):
         self.assertGreater(len(agent.plan), 0)
 
 
+class TestHeuristicsAndAStar(unittest.TestCase):
+    def test_heuristic_values(self):
+        agent = SearchAgent()
+        self.assertEqual(agent.manhattan_distance((0, 0), (3, 4)), 7)
+        self.assertAlmostEqual(agent.euclidean_distance((0, 0), (3, 4)), 5.0)
+
+    def test_astar_search_returns_shortest_path(self):
+        agent = SearchAgent()
+        grid_size = (5, 5)
+        start_pos = (0, 0)
+        goal_pos = (3, 3)
+        walls = [(1, 1), (1, 2), (2, 1)]
+
+        path = agent.astar_search(start_pos, goal_pos, walls, grid_size, heuristic_type='manhattan')
+        self.assertIsNotNone(path, 'A* should find a valid path to the goal.')
+        self.assertIsInstance(path, list)
+        self.assertEqual(len(path), 6)
+
+
 class TestPractical3_SearchAgent(unittest.TestCase):
     """
     Tests for Practical 3: Problem-Solving Agents.
