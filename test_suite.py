@@ -61,6 +61,33 @@ class TestVisualGridPercepts(unittest.TestCase):
         self.assertFalse(percept['food_here'])
 
 
+class TestGridWorldPerceptsAndPlanning(unittest.TestCase):
+    def test_global_state_is_exposed_to_agent(self):
+        env = VisualGridHuntGame(width=5, height=6, num_food=0, num_opponents=0, custom_walls={(1, 1), (2, 2)})
+        percept = env.get_percept()
+
+        self.assertIn('agent_pos', percept)
+        self.assertIn('grid_size', percept)
+        self.assertIn('walls', percept)
+        self.assertIn('all_food', percept)
+        self.assertEqual(percept['grid_size'], (5, 6))
+        self.assertIsInstance(percept['walls'], list)
+        self.assertIsInstance(percept['all_food'], list)
+
+    def test_search_agent_builds_and_executes_a_plan(self):
+        agent = SearchAgent()
+        percept = {
+            'agent_pos': [0, 0],
+            'grid_size': (5, 5),
+            'walls': [(1, 1)],
+            'all_food': [(3, 3)],
+        }
+
+        action = agent.sense_and_act(percept)
+        self.assertIn(action, ['Up', 'Down', 'Left', 'Right'])
+        self.assertGreater(len(agent.plan), 0)
+
+
 class TestPractical3_SearchAgent(unittest.TestCase):
     """
     Tests for Practical 3: Problem-Solving Agents.
